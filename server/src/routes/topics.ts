@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
@@ -33,9 +33,10 @@ const updateTopicSchema = z.object({
 });
 
 // Global search & filter across complete syllabus
-router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const q = String(req.query.q || '').trim();
     const subjectSlug = String(req.query.subject || '').trim();
     const difficulty = String(req.query.difficulty || '').trim();
@@ -92,9 +93,10 @@ router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.get('/:id', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const topic = await Topic.findById(req.params.id).lean();
     if (!topic) {
       res.status(404).json({ error: 'Topic not found' });
@@ -127,10 +129,11 @@ router.get('/:id', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.post('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const authReq = req as AuthRequest;
     const body = createTopicSchema.parse(req.body);
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const subject = await Subject.findOne({
       slug: body.subjectSlug,
       $or: [{ ownerId: null }, { ownerId: oid }],
@@ -176,10 +179,11 @@ router.post('/', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.patch('/:id', requireAuth, async (req: AuthRequest, res, next) => {
+router.patch('/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const authReq = req as AuthRequest;
     const body = updateTopicSchema.parse(req.body);
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const topic = await Topic.findOneAndUpdate(
       { _id: req.params.id, $or: [{ ownerId: oid }, { isCustom: true, ownerId: oid }] },
       { $set: body },
@@ -195,9 +199,10 @@ router.patch('/:id', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.delete('/:id', requireAuth, async (req: AuthRequest, res, next) => {
+router.delete('/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const deleted = await Topic.findOneAndDelete({
       _id: req.params.id,
       isCustom: true,

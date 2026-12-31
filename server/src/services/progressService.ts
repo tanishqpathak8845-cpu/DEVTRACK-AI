@@ -10,6 +10,16 @@ import { ActivityLog } from '../models/ActivityLog.js';
 import { User } from '../models/User.js';
 import { levelFromXp } from './gamificationService.js';
 
+type StudySessionRow = { date: string; durationMinutes: number };
+type TopicRecommendationRow = {
+  _id: mongoose.Types.ObjectId;
+  subjectSlug: string;
+  title: string;
+  difficulty: string;
+};
+type RevisionRow = { dueDate: Date | string };
+type QuizRow = { percentage: number };
+
 export interface SubjectProgressSummary {
   _id: string;
   slug: string;
@@ -123,7 +133,7 @@ export async function getUserDashboardData(userId: string) {
   const learningTopics = subjects.reduce((acc, s) => acc + s.learningTopics, 0);
   const remainingTopics = Math.max(0, totalTopics - completedTopics);
   const overallPercentage = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
-  const totalStudyMinutes = sessions.reduce((acc, s) => acc + s.durationMinutes, 0);
+  const totalStudyMinutes = sessions.reduce((acc: number, s: StudySessionRow) => acc + s.durationMinutes, 0);
 
   // Weekly chart (last 7 days)
   const weeklyData: { day: string; date: string; minutes: number; completed: number }[] = [];
@@ -139,14 +149,14 @@ export async function getUserDashboardData(userId: string) {
     const dateKey = d.toISOString().slice(0, 10);
     const label = d.toLocaleDateString('en-US', { weekday: 'short' });
     const mins = sessions
-      .filter((s) => s.date === dateKey)
-      .reduce((acc, s) => acc + s.durationMinutes, 0);
+      .filter((s: StudySessionRow) => s.date === dateKey)
+      .reduce((acc: number, s: StudySessionRow) => acc + s.durationMinutes, 0);
     const comp = dayLogs.filter((l) => new Date(l.createdAt).toISOString().slice(0, 10) === dateKey).length;
     weeklyData.push({ day: label, date: dateKey, minutes: mins, completed: comp });
   }
 
   // Weak & strong subjects
-  const startedSubjects = subjects.filter((s) => s.completedTopics > 0 || s.learningTopics > 0);
+  const startedSubjects = subjects.filter((s: SubjectProgressSummary) => s.completedTopics > 0 || s.learningTopics > 0);
   const weakSubjects = [...subjects]
     .filter((s) => s.totalTopics > 0)
     .sort((a, b) => a.percentage - b.percentage)
@@ -166,7 +176,7 @@ export async function getUserDashboardData(userId: string) {
   // First recommend currently learning topics
   for (const t of topics) {
     if (learningIds.has(String(t._id)) && !completedIds.has(String(t._id)) && recommendations.length < 2) {
-      const s = subjects.find((x) => x.slug === t.subjectSlug);
+      const s = subjects.find((x: SubjectProgressSummary) => x.slug === t.subjectSlug);
       recommendations.push({
         title: t.title,
         reason: 'Currently in progress — finish this to keep momentum.',
@@ -181,9 +191,9 @@ export async function getUserDashboardData(userId: string) {
   // Then next unstarted topic in priority tracks
   for (const slug of priorityOrder) {
     if (recommendations.length >= 5) break;
-    const nextTopic = topics.find((t) => t.subjectSlug === slug && !completedIds.has(String(t._id)) && !learningIds.has(String(t._id)));
+    const nextTopic = topics.find((t: TopicRecommendationRow) => t.subjectSlug === slug && !completedIds.has(String(t._id)) && !learningIds.has(String(t._id)));
     if (nextTopic) {
-      const s = subjects.find((x) => x.slug === slug);
+      const s = subjects.find((x: SubjectProgressSummary) => x.slug === slug);
       recommendations.push({
         title: nextTopic.title,
         reason: `Next up in ${s?.name || slug} (${nextTopic.difficulty})`,
@@ -195,15 +205,15 @@ export async function getUserDashboardData(userId: string) {
     }
   }
 
-  const overdueRevisions = revisions.filter((r) => new Date(r.dueDate) < startOfToday);
+  const overdueRevisions = revisions.filter((r: RevisionRow) => new Date(r.dueDate) < startOfToday);
   const dueTodayRevisions = revisions.filter(
-    (r) => new Date(r.dueDate) >= startOfToday && new Date(r.dueDate) <= endOfToday
+    (r: RevisionRow) => new Date(r.dueDate) >= startOfToday && new Date(r.dueDate) <= endOfToday
   );
 
   const xpInfo = levelFromXp(user?.xp || 0);
   const avgQuizScore =
     quizzes.length > 0
-      ? Math.round(quizzes.reduce((sum, q) => sum + q.percentage, 0) / quizzes.length)
+      ? Math.round(quizzes.reduce((sum: number, q: QuizRow) => sum + q.percentage, 0) / quizzes.length)
       : null;
 
   return {

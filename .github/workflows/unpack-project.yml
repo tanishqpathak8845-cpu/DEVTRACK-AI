@@ -1,0 +1,43 @@
+name: Unpack project ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'TRACKER.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract project safely
+        run: |
+          unzip -q TRACKER.zip
+          test -d TRACKER
+          cp -a TRACKER/. .
+          rm -rf TRACKER TRACKER.zip
+          rm -rf dist server/dist client/dist
+          find . -type f -name '*.tsbuildinfo' -delete
+          find . -type d -name node_modules -prune -exec rm -rf {} +
+          find . -type f \( -name '.env' -o -name '.env.*' \) ! -name '.env.example' -delete
+
+      - name: Commit extracted source files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Add DEVTRACK AI source files"
+            git push
+          fi

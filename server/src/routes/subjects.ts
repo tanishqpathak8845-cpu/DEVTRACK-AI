@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
@@ -31,19 +31,21 @@ const createSubjectSchema = z.object({
   icon: z.string().default('BookOpen'),
 });
 
-router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const subjects = await getUserSubjectsWithProgress(req.userId!);
+    const authReq = req as AuthRequest;
+    const subjects = await getUserSubjectsWithProgress(authReq.userId!);
     res.json({ subjects });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const authReq = req as AuthRequest;
     const body = createSubjectSchema.parse(req.body);
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const slug = `${slugify(body.name)}-${Date.now().toString(36)}`;
 
     const subject = await Subject.create({
@@ -74,9 +76,10 @@ router.post('/', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.get('/:slug', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/:slug', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const { slug } = req.params;
     const subject = await Subject.findOne({
       slug,
@@ -135,9 +138,10 @@ router.get('/:slug', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.delete('/:slug', requireAuth, async (req: AuthRequest, res, next) => {
+router.delete('/:slug', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const subject = await Subject.findOneAndDelete({
       slug: req.params.slug,
       isCustom: true,

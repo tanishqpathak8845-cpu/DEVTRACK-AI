@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
@@ -20,20 +20,22 @@ const updateProfileSchema = z.object({
   notificationsEnabled: z.boolean().optional(),
 });
 
-router.get('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const user = await User.findById(req.userId).select('-passwordHash').lean();
+    const authReq = req as AuthRequest;
+    const user = await User.findById(authReq.userId).select('-passwordHash').lean();
     res.json({ user, aiStatus: getAiStatus(), dbStatus: getDbStatus() });
   } catch (err) {
     next(err);
   }
 });
 
-router.patch('/', requireAuth, async (req: AuthRequest, res, next) => {
+router.patch('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const authReq = req as AuthRequest;
     const body = updateProfileSchema.parse(req.body);
     const user = await User.findByIdAndUpdate(
-      req.userId,
+      authReq.userId,
       { $set: body },
       { new: true }
     )
@@ -45,9 +47,10 @@ router.patch('/', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.get('/export', requireAuth, async (req: AuthRequest, res, next) => {
+router.get('/export', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const [progress, goals, sessions, customTopics] = await Promise.all([
       UserTopicProgress.find({ userId: oid }).lean(),
       StudyGoal.find({ userId: oid }).lean(),
@@ -69,9 +72,10 @@ router.get('/export', requireAuth, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.post('/import', requireAuth, async (req: AuthRequest, res, next) => {
+router.post('/import', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const oid = new mongoose.Types.ObjectId(req.userId!);
+    const authReq = req as AuthRequest;
+    const oid = new mongoose.Types.ObjectId(authReq.userId!);
     const payload = req.body as {
       progress?: { topicId: string; subjectSlug: string; status: string; completed: boolean; mastered: boolean; notes?: string; completedSubtopics?: string[] }[];
     };

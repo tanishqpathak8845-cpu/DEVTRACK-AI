@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env, getAiStatus } from '../config/env.js';
-import { getUserDashboardData } from './progressService.js';
+import { getUserDashboardData, type SubjectProgressSummary } from './progressService.js';
 import { Topic } from '../models/Topic.js';
 import { UserTopicProgress } from '../models/UserTopicProgress.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
@@ -26,8 +26,8 @@ export async function buildUserProgressContext(userId: string): Promise<string> 
 
   const completedTopicIds = new Set(progressDocs.filter((p) => p.completed).map((p) => String(p.topicId)));
   const subjectLines = dashboard.subjects
-    .filter((s) => s.totalTopics > 0)
-    .map((s) => {
+    .filter((s: SubjectProgressSummary) => s.totalTopics > 0)
+    .map((s: SubjectProgressSummary) => {
       const rem = topics
         .filter((t) => t.subjectSlug === s.slug && !completedTopicIds.has(String(t._id)))
         .slice(0, 4)
@@ -39,7 +39,7 @@ export async function buildUserProgressContext(userId: string): Promise<string> 
 
   const goalsLine = dashboard.todayGoals.length
     ? dashboard.todayGoals
-        .map((g) => `- [${g.completed ? 'DONE' : 'PENDING'}] ${g.title} (${g.estimatedMinutes}m)`)
+        .map((g: { completed: boolean; title: string; estimatedMinutes: number }) => `- [${g.completed ? 'DONE' : 'PENDING'}] ${g.title} (${g.estimatedMinutes}m)`)
         .join('\n')
     : '- No goals set for today yet.';
 
@@ -187,7 +187,7 @@ async function generateOfflineMentorReply(userId: string, prompt: string): Promi
 
   // Check if user asks about a specific subject
   const matchedSubject = dashboard.subjects.find(
-    (s) =>
+    (s: SubjectProgressSummary) =>
       q.includes(s.slug.replace(/-/g, ' ')) ||
       q.includes(s.name.toLowerCase()) ||
       (s.shortName.length >= 2 && new RegExp(`\\b${s.shortName.toLowerCase()}\\b`).test(q))

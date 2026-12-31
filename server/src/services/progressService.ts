@@ -127,10 +127,10 @@ export async function getUserDashboardData(userId: string) {
     ]);
 
   const totalSubjects = subjects.length;
-  const totalTopics = subjects.reduce((acc, s) => acc + s.totalTopics, 0);
-  const completedTopics = subjects.reduce((acc, s) => acc + s.completedTopics, 0);
-  const masteredTopics = subjects.reduce((acc, s) => acc + s.masteredTopics, 0);
-  const learningTopics = subjects.reduce((acc, s) => acc + s.learningTopics, 0);
+  const totalTopics = subjects.reduce((acc: number, s: SubjectProgressSummary) => acc + s.totalTopics, 0);
+  const completedTopics = subjects.reduce((acc: number, s: SubjectProgressSummary) => acc + s.completedTopics, 0);
+  const masteredTopics = subjects.reduce((acc: number, s: SubjectProgressSummary) => acc + s.masteredTopics, 0);
+  const learningTopics = subjects.reduce((acc: number, s: SubjectProgressSummary) => acc + s.learningTopics, 0);
   const remainingTopics = Math.max(0, totalTopics - completedTopics);
   const overallPercentage = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
   const totalStudyMinutes = sessions.reduce((acc: number, s: StudySessionRow) => acc + s.durationMinutes, 0);
